@@ -1,0 +1,33 @@
+# Local Python environment
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Upstream engine checkout & local build artifacts
+# Reproduce with: git clone https://github.com/KurrynDev13/Basalt-Ada.git
+# and apply patches/0001-compact-ram-floor.patch
+Basalt-Ada/
+
+# Model weights, GGUFs, packed .basalt files, and .prof routing profiles
+models/
+*.basalt
+*.gguf
+*.gguf_file
+*.prof
+
+# Machine-specific generated config (see basalt_ad107.example.json)
+basalt_ad107.json
+
+# Runtime PID and server logs
+qwen4.pid
+qwen4_server.log
+qwen4_server.err.log
+*.log
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

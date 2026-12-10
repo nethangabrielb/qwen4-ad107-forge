@@ -1,0 +1,62 @@
+{
+  "schema": "ad107_forge_v1",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "ram_total_gib": 15.63
+  },
+  "model": "models/Qwen4-35B-A3B-baseline.basalt",
+  "profile": "models/Qwen4-35B-A3B-baseline.prof",
+  "quant_tag": "UD-IQ2_S+Q8_0_Engram",
+  "winner_name": "k8v4_vram512_ram768_spec8",
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
+  "engine_flags": [
+    "--kv",
+    "k8v4",
+    "--max-context",
+    "16384",
+    "--checkpoint-pool-mib",
+    "256",
+    "--vram-reserve-mib",
+    "512",
+    "--ram-reserve-mib",
+    "768",
+    "--drafter",
+    "dflash2",
+    "--spec",
+    "8",
+    "--compact-ram-floor",
+    "--expert-profile",
+    "models/Qwen4-35B-A3B-baseline.prof"
+  ],
+  "winner_params": {
+    "name": "k8v4_vram512_ram768_spec8",
+    "kv": "k8v4",
+    "kv_resident": 0,
+    "max_context": 16384,
+    "vram_reserve_mib": 512,
+    "ram_reserve_mib": 768,
+    "spec": 8,
+    "compact_ram_floor": true
+  },
+  "final_metrics": {
+    "ok": true,
+    "aborted_low_ram": false,
+    "peak_vram_mib": 5757,
+    "min_free_ram_gib": 1.88,
+    "wall_s": 134.31,
+    "expert_slots": 941,
+    "ram_experts_mib": 5504,
+    "spill_experts": 4518,
+    "conv_tps": 45.17,
+    "conv_hit_pct": 55.4,
+    "conv_ms_win": 68.29,
+    "struct_tps": 89.38,
+    "struct_hit_pct": 68.8,
+    "struct_ms_win": 84.86,
+    "pp4096_tps": 507.1,
+    "score": 65.06
+  }
+}
