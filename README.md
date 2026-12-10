@@ -4,6 +4,10 @@
 
 Built on [Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada) (`sm_89`, `qwen4exp`), engineered and ABBA-verified specifically for an **NVIDIA RTX 4050 Laptop GPU (AD107, 6 GB GDDR6, PCIe 4.0 x8)** + **Intel Core i5-13420H (4P + 4E, AVX-VNNI)** + **16 GB DDR5-5200** + **PCIe 4.0 NVMe SSD** — running a 35B MoE model with a **Q8_0 NVMe Engram** and **DFlash2 speculative decoding** at **45–89 tok/s** with zero Windows pagefile swap thrashing.
 
+## Demo
+
+https://github.com/user-attachments/assets/1859fc5d-1779-4ec1-804e-983adef8ef5b
+
 ---
 
 ## Headline Benchmarks
