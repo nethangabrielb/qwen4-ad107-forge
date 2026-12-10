@@ -105,3 +105,48 @@ Verified after fixing all three Windows WDDM spin-graph deadlock sites (`qfn_sol
 | **6** | `/mode fast` | 10-line Python binary search | `621 ms` | `250` | **`53.2 tok/s`** | `acc=72%`, `dl=4.5`, `hit=61.7%`, `ssd=8.8%` |
 | **7** | `/mode code` | Train 90 km/h for 40 min | `672 ms` | `167` | **`59.7 tok/s`** | `acc=70%`, `dl=4.2`, `hit=70.1%`, `ssd=5.0%` |
 | **8** | `/mode fast` | 3 tips for low-VRAM CUDA | `589 ms` | `289` | **`44.5 tok/s`** | `acc=57%`, `dl=2.6`, `hit=71.8%`, `ssd=4.0%` |
+
+---
+
+## 7. Capability Benchmarks — IFEval (541 Prompts)
+
+Run the stock IFEval task from the repo root in PowerShell. Set up the isolated environment before loading the model to keep package installation out of the server's RAM budget. The runner also bootstraps `.venv-eval` if needed, and writes each attempt to a separate UTC-stamped directory.
+
+```powershell
+py -3.12 -m venv .venv-eval
+.\.venv-eval\Scripts\python.exe -m pip install 'lm_eval[api,ifeval]==0.4.13'
+.\qwen4.ps1 start
+.\scripts\run_ifeval.ps1 -Limit 5
+.\scripts\run_ifeval.ps1
+```
+
+- **Model and engine:** `Qwen4-35B-A3B UD-IQ2_S + Q8_0 Engram` at `http://127.0.0.1:8080/v1`; `UD-IQ2_S` backbone, NVMe `Q8_0` Engram and DFlash2 (`spec=8`). Basalt-Ada checkout `4ba72801` includes the WDDM fix on top of the tuned `9a751b24` commit. Live settings: `k8v4` KV, 16,384-token maximum context, single slot, 256 MiB checkpoint pool, 512 MiB VRAM reserve, 768 MiB RAM reserve, `--compact-ram-floor`, and the read-only baseline expert profile. The exact executable SHA-256 is in the run's `summary.json`.
+- **Harness and data:** `lm-eval[api,ifeval]==0.4.13` on native Windows 11 build `26300` with Python `3.12.10`, `local-chat-completions`, stock zero-shot scorer and all 541 rows of [Google IFEval `train`](https://huggingface.co/datasets/google/IFEval/tree/966cd89545d6b6acfd7638bc708b98261ca58e84). One original user prompt per request, `batch_size=1`, `num_concurrent=1`, `temperature=0.0`, API seed `42`, `max_tokens=2048`.
+- **Thinking:** The default API probe returned reasoning in `reasoning_content`. The benchmark explicitly sent `enable_thinking: false` and scored `message.content` verbatim. The runner checks for thinking leakage and verifies that the saved grading input matches the raw API content.
+- **Artifacts and guard:** `eval_results/ifeval_smoke/` and `eval_results/ifeval/` retain API replies, scorer samples and result JSON, configuration, server and harness logs, and physical RAM/paging telemetry. The client checks available RAM every 0.5 seconds and aborts below 1.20 GiB.
+
+**Smoke gate:** `eval_results/ifeval_smoke/20261210T045608.094864Z` retained all four scorer metrics and five complete replies. All five were inspected: five HTTP 200s, five `stop` finishes, zero thinking leakage and zero repetition loops. The run took 70.53 s with 1.761 GiB minimum free RAM.
+
+On this machine, the server initially left too little headroom. For the accepted smoke gate and full run, startup temporarily held up to 3 GiB through Basalt's automatic expert RAM top-up, then released it before scoring. The engine flags were unchanged; the resulting startup reported 6.1 GiB of experts on SSD. Startup and guard traces are saved in `eval_results/ifeval_preflight/`.
+
+### Full run results
+
+Completed all **541 prompts / 834 instructions** on the RTX 4050 Laptop GPU (6 GiB), Core i5-13420H, and 16 GB single-channel DDR5. Raw artifacts: `eval_results/ifeval/20261210T045753.892080Z/`. The saved scores were independently tallied from the per-sample grading flags.
+
+| IFEval metric | Passed / total | Accuracy |
+| :--- | ---: | ---: |
+| `prompt_level_strict_acc` | 442 / 541 | **81.70%** |
+| `inst_level_strict_acc` | 727 / 834 | **87.17%** |
+| `prompt_level_loose_acc` | 454 / 541 | **83.92%** |
+| `inst_level_loose_acc` | 741 / 834 | **88.85%** |
+
+- **Runtime:** 1 h 44 min 38 s (6,278.34 s); **39.87 tok/s** arithmetic mean of the 541 per-request server decode rates.
+- **RAM and paging:** 1.739 GiB minimum available physical RAM. Pagefile usage stayed between 1.385% and 1.575%; the median page-out rate was zero and page-outs appeared in at most three consecutive half-second samples. No sustained swap thrashing was observed.
+- **Reply integrity:** 541 HTTP 200s, 534 normal stops, seven replies at the 2,048-token cap, and zero thinking leakage. All scored responses matched the raw final API content.
+
+### Failure audit
+
+- **Strong formatting:** Wrapped titles passed 37/37, required endings 26/26, and JSON 16/17 under strict scoring. The JSON miss (key `1075`) was a valid JSON object followed by prose and a follow-up question.
+- **Exact counts and grouping:** Letter frequency (20/33 strict) and sentence counts (40/52) were weaker. Key `1879` produced 45 sentences and 635 words against at least 60 sentences and fewer than 600 words. Key `2943` satisfied the lowercase and keyword requirements but omitted the `***` dividers.
+- **Keyword misses and truncation:** An answer used a forbidden word four times while explaining that it should be avoided (`1675`), and another used “peace” nine times against a minimum of ten (`1203`). Seven replies hit the token ceiling; two failed both prompt scores, including the answer cut off before its required postscript (`2273`).
+- **Scorer integrity:** Nine failed samples were reviewed, with no harness or thinking-leakage failure. Key `1174` has a source-label discrepancy: the prompt says “at least six” occurrences of `o`, while its scorer metadata says “less than six.” The stock grade was preserved; the answer also independently exceeded the sentence limit. These results characterize this pack; there was no higher-precision comparison to isolate the effect of quantization.
